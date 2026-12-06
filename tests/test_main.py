@@ -2,11 +2,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from main import build_message, slot_for
+from main import PAGE_URL, build_message, click_url, slot_for, wait_for_page
+from news import Article
 
 DAILY = json.loads((Path(__file__).parent / "fixtures" / "weather.json").read_text(encoding="utf-8"))["daily"]
-ECON = ["코스피 상승", "환율 하락"]
-AI = ["AI 반도체 수출", "새 언어모델 공개"]
+ECON = [Article("코스피 상승", "https://x/1"), Article("환율 하락", "https://x/2")]
+AI = [Article("AI 반도체 수출", "https://x/3"), Article("새 언어모델 공개", "https://x/4")]
 
 
 def test_slot_for_late_morning_run_is_still_morning():
@@ -42,3 +43,20 @@ def test_feed_failure_marks_section():
     _, body = build_message("morning", DAILY, None, [])
     assert "📈 경제\n불러오지 못함" in body
     assert "🤖 IT·AI\n새 기사 없음" in body
+
+
+def test_click_url_busts_cache_with_stamp():
+    assert click_url("20261207-0645") == PAGE_URL + "?t=20261207-0645"
+
+
+def test_wait_for_page_returns_when_stamp_appears():
+    pages = iter(["old", "old", '<meta name="stamp" content="S1">'])
+    sleeps = []
+    assert wait_for_page("S1", fetch=lambda: next(pages), sleep=sleeps.append, tries=5) is True
+    assert len(sleeps) == 2
+
+
+def test_wait_for_page_gives_up_and_tolerates_errors():
+    def boom():
+        raise OSError("down")
+    assert wait_for_page("S1", fetch=boom, sleep=lambda s: None, tries=3) is False

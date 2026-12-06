@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>test</title>
-<item><title>코스피 2% 상승 마감 - 한국경제</title><pubDate>Sun, 06 Dec 2026 06:00:00 GMT</pubDate></item>
-<item><title>환율 1,400원 돌파 - 매일경제</title><pubDate>Sun, 06 Dec 2026 05:00:00 GMT</pubDate></item>
-<item><title>오래된 기사 - 조선일보</title><pubDate>Sat, 05 Dec 2026 18:00:00 GMT</pubDate></item>
-<item><title>코스피 2% 상승 마감 - 연합뉴스</title><pubDate>Sun, 06 Dec 2026 04:00:00 GMT</pubDate></item>
-<item><title>가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카 - 긴신문</title><pubDate>Sun, 06 Dec 2026 03:00:00 GMT</pubDate></item>
-<item><title>날짜 없는 기사 - 어딘가</title></item>
+<item><title>코스피 2% 상승 마감 - 한국경제</title><link>https://news.example/a1</link><pubDate>Sun, 06 Dec 2026 06:00:00 GMT</pubDate></item>
+<item><title>환율 1,400원 돌파 - 매일경제</title><link>https://news.example/a2</link><pubDate>Sun, 06 Dec 2026 05:00:00 GMT</pubDate></item>
+<item><title>오래된 기사 - 조선일보</title><link>https://news.example/a3</link><pubDate>Sat, 05 Dec 2026 18:00:00 GMT</pubDate></item>
+<item><title>코스피 2% 상승 마감 - 연합뉴스</title><link>https://news.example/a4</link><pubDate>Sun, 06 Dec 2026 04:00:00 GMT</pubDate></item>
+<item><title>가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카가나다라마바사아자차카 - 긴신문</title><link>https://news.example/a5</link><pubDate>Sun, 06 Dec 2026 03:00:00 GMT</pubDate></item>
+<item><title>날짜 없는 기사 - 어딘가</title><link>https://news.example/a6</link></item>
 </channel></rss>

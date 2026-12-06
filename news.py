@@ -4,6 +4,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
+from typing import NamedTuple
 
 ECONOMY_URL = "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ko&gl=KR&ceid=KR:ko"
 AI_URL = (
@@ -12,6 +13,11 @@ AI_URL = (
 )
 MAX_LEN = 60
 _SOURCE_TAIL = re.compile(r"\s+-\s+[^-]+$")  # 제목 끝 " - 언론사"
+
+
+class Article(NamedTuple):
+    title: str
+    link: str
 
 
 def fetch(url: str, timeout: float = 15) -> str:
@@ -27,7 +33,7 @@ def _clean(title: str) -> str:
     return title
 
 
-def parse_feed(xml_text: str, now: datetime, max_age_h: int = 12) -> list[str]:
+def parse_feed(xml_text: str, now: datetime, max_age_h: int = 12) -> list[Article]:
     cutoff = now - timedelta(hours=max_age_h)
     dated = []
     for item in ET.fromstring(xml_text).iter("item"):
@@ -39,23 +45,23 @@ def parse_feed(xml_text: str, now: datetime, max_age_h: int = 12) -> list[str]:
         except (TypeError, ValueError):
             continue
         if published >= cutoff:
-            dated.append((published, _clean(raw_title)))
+            dated.append((published, Article(_clean(raw_title), (item.findtext("link") or "").strip())))
     dated.sort(key=lambda p: p[0], reverse=True)
-    titles, seen = [], set()
-    for _, t in dated:
-        if t not in seen:
-            seen.add(t)
-            titles.append(t)
-    return titles
+    articles, seen = [], set()
+    for _, a in dated:
+        if a.title not in seen:
+            seen.add(a.title)
+            articles.append(a)
+    return articles
 
 
-def pick(titles: list[str], n: int, seen: set[str]) -> list[str]:
+def pick(articles: list[Article], n: int, seen: set[str]) -> list[Article]:
     chosen = []
-    for t in titles:
-        if t in seen or "AI상보" in t:  # 자동 작성된 경기·시세 기사 제외
+    for a in articles:
+        if a.title in seen or "AI상보" in a.title:  # 자동 작성된 경기·시세 기사 제외
             continue
-        seen.add(t)
-        chosen.append(t)
+        seen.add(a.title)
+        chosen.append(a)
         if len(chosen) == n:
             break
     return chosen

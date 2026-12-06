@@ -6,16 +6,35 @@ on:
     - cron: "40 8 * * *"    # 17:40 KST (퇴근 후)
   workflow_dispatch: {}     # Actions 탭에서 수동 실행
 
+permissions:
+  contents: write           # gh-pages 브랜치에 시황 페이지 올리기
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
 jobs:
   notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 알림 보내기
+      - name: 시황 만들기
+        run: python main.py --build site
+      - name: 시황 페이지 올리기 (gh-pages)
+        working-directory: site
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html .nojekyll
+          git commit -qm "시황 $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: 페이지 반영 확인 후 알림 보내기
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python main.py
+        run: python main.py --send site/notify.json
