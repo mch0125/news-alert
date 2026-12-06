@@ -1,0 +1,21 @@
+name: 뉴스 시황 알림
+
+on:
+  schedule:
+    - cron: "40 21 * * *"   # 06:40 KST (출근 전)
+    - cron: "40 8 * * *"    # 17:40 KST (퇴근 후)
+  workflow_dispatch: {}     # Actions 탭에서 수동 실행
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 알림 보내기
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python main.py
