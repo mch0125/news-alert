@@ -26,6 +26,10 @@ def test_parse_truncates_long_titles():
     assert long.endswith("…")
 
 
+def test_pick_skips_machine_written_reports():
+    assert pick(["[AI상보] KCC 승리", "진짜 AI 뉴스"], 5, set()) == ["진짜 AI 뉴스"]
+
+
 def test_pick_skips_seen_and_limits():
     seen = {"b"}
     assert pick(["a", "b", "c", "d"], 2, seen) == ["a", "c"]

@@ -52,7 +52,7 @@ def parse_feed(xml_text: str, now: datetime, max_age_h: int = 12) -> list[str]:
 def pick(titles: list[str], n: int, seen: set[str]) -> list[str]:
     chosen = []
     for t in titles:
-        if t in seen:
+        if t in seen or "AI상보" in t:  # 자동 작성된 경기·시세 기사 제외
             continue
         seen.add(t)
         chosen.append(t)
