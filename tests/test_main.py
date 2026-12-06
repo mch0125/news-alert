@@ -23,8 +23,13 @@ def test_morning_message_today_first():
     title, body = build_message("morning", DAILY, ECON, AI)
     assert title == "☀️ 출근 전 시황"
     assert body.index("오늘:") < body.index("내일:")
-    assert "📈 경제\n1. 코스피 상승\n2. 환율 하락" in body
-    assert "🤖 IT·AI\n1. AI 반도체 수출\n2. 새 언어모델 공개" in body
+    assert "📈 경제\n1. 코스피 상승\nhttps://x/1\n2. 환율 하락\nhttps://x/2" in body
+    assert "🤖 IT·AI\n1. AI 반도체 수출\nhttps://x/3\n2. 새 언어모델 공개\nhttps://x/4" in body
+
+
+def test_article_without_link_shows_title_only():
+    _, body = build_message("morning", DAILY, [Article("링크 없음", "")], [])
+    assert "📈 경제\n1. 링크 없음\n\n" in body
 
 
 def test_evening_message_tomorrow_first():

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import news
 import page
+import shortlink
 import weather
 from news import Article
 
@@ -40,7 +41,12 @@ def _section(header: str, articles: list[Article] | None) -> str:
         return f"{header}\n불러오지 못함"
     if not articles:
         return f"{header}\n새 기사 없음"
-    return header + "\n" + "\n".join(f"{i}. {a.title}" for i, a in enumerate(articles, 1))
+    lines = []
+    for i, a in enumerate(articles, 1):
+        lines.append(f"{i}. {a.title}")
+        if a.link:
+            lines.append(a.link)  # 아이폰 ntfy는 본문의 주소만 눌린다
+    return header + "\n" + "\n".join(lines)
 
 
 def build_message(slot: str, daily: dict | None, econ: list[Article] | None,
@@ -108,9 +114,15 @@ def collect(now_utc: datetime):
     return slot, daily, econ, ai
 
 
+def _short(articles: list[Article] | None) -> list[Article] | None:
+    if articles is None:
+        return None
+    return [Article(a.title, shortlink.shorten(a.link) if a.link else "") for a in articles]
+
+
 def do_build(out_dir: Path, now_utc: datetime) -> None:
     slot, daily, econ, ai = collect(now_utc)
-    title, body = build_message(slot, daily, econ, ai)
+    title, body = build_message(slot, daily, _short(econ), _short(ai))
     now_kst = now_utc.astimezone(KST)
     stamp = now_kst.strftime("%Y%m%d-%H%M%S")
     updated = f"{now_kst.month}월 {now_kst.day}일 {now_kst:%H:%M}"
