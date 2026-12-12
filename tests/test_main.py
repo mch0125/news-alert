@@ -75,10 +75,17 @@ def test_on_server_finds_sent_message():
 
 
 def test_on_server_missing_message():
-    assert on_server("nope", fetch=lambda: POLL) is False
+    assert on_server("nope", fetch=lambda: POLL, sleep=lambda s: None) is False
 
 
 def test_on_server_tolerates_fetch_error():
     def boom():
         raise OSError("down")
-    assert on_server("abc123", fetch=boom) is False
+    assert on_server("abc123", fetch=boom, sleep=lambda s: None) is False
+
+
+def test_on_server_retries_until_message_appears():
+    polls = iter(["", "", POLL])
+    sleeps = []
+    assert on_server("abc123", fetch=lambda: next(polls), sleep=sleeps.append, tries=5) is True
+    assert len(sleeps) == 2

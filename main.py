@@ -95,18 +95,26 @@ def send(topic: str, title: str, body: str, click: str) -> None:
         return json.load(r)  # ntfy가 붙인 메시지 id, 시각
 
 
-def on_server(msg_id: str, fetch) -> bool:
-    """보낸 메시지가 ntfy 서버 보관함에 실제로 들어갔는지 확인한다."""
-    try:
-        text = fetch()
-    except Exception:
-        return False
+def _has_id(text: str, msg_id: str) -> bool:
     for line in text.splitlines():
         try:
             if json.loads(line).get("id") == msg_id:
                 return True
         except ValueError:
             continue
+    return False
+
+
+def on_server(msg_id: str, fetch, sleep=time.sleep, tries: int = 6, every: float = 3) -> bool:
+    """보낸 메시지가 ntfy 서버 보관함에 들어갔는지 확인한다 (반영까지 몇 초 걸릴 수 있다)."""
+    for i in range(tries):
+        try:
+            if _has_id(fetch(), msg_id):
+                return True
+        except Exception:
+            pass
+        if i < tries - 1:
+            sleep(every)
     return False
 
 
