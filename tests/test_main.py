@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from main import PAGE_URL, build_message, click_url, slot_for, wait_for_page
+from main import PAGE_URL, build_message, click_url, on_server, slot_for, wait_for_page
 from news import Article
 
 DAILY = json.loads((Path(__file__).parent / "fixtures" / "weather.json").read_text(encoding="utf-8"))["daily"]
@@ -65,3 +65,20 @@ def test_wait_for_page_gives_up_and_tolerates_errors():
     def boom():
         raise OSError("down")
     assert wait_for_page("S1", fetch=boom, sleep=lambda s: None, tries=3) is False
+
+
+POLL = '{"id":"abc123","event":"message","title":"x"}\n{"id":"zzz","event":"message"}\n'
+
+
+def test_on_server_finds_sent_message():
+    assert on_server("abc123", fetch=lambda: POLL) is True
+
+
+def test_on_server_missing_message():
+    assert on_server("nope", fetch=lambda: POLL) is False
+
+
+def test_on_server_tolerates_fetch_error():
+    def boom():
+        raise OSError("down")
+    assert on_server("abc123", fetch=boom) is False

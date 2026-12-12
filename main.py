@@ -92,7 +92,27 @@ def send(topic: str, title: str, body: str, click: str) -> None:
     req = urllib.request.Request("https://ntfy.sh", data=payload,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as r:
-        r.read()
+        return json.load(r)  # ntfy가 붙인 메시지 id, 시각
+
+
+def on_server(msg_id: str, fetch) -> bool:
+    """보낸 메시지가 ntfy 서버 보관함에 실제로 들어갔는지 확인한다."""
+    try:
+        text = fetch()
+    except Exception:
+        return False
+    for line in text.splitlines():
+        try:
+            if json.loads(line).get("id") == msg_id:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _poll_topic(topic: str) -> str:
+    with urllib.request.urlopen(f"https://ntfy.sh/{topic}/json?poll=1&since=10m", timeout=15) as r:
+        return r.read().decode("utf-8")
 
 
 def _try(label: str, fn):
@@ -142,8 +162,13 @@ def do_send(notify_file: Path) -> int:
     data = json.loads(notify_file.read_text(encoding="utf-8"))
     if not wait_for_page(data["stamp"]):
         print("[warn] 페이지 갱신 확인 실패 — 알림은 그대로 보냅니다", file=sys.stderr)
-    send(topic, data["title"], data["body"], click_url(data["stamp"]))
-    print("sent")
+    resp = send(topic, data["title"], data["body"], click_url(data["stamp"]))
+    msg_id = resp.get("id", "")
+    print(f"sent id={msg_id} time={resp.get('time')} expires={resp.get('expires')}")
+    if not on_server(msg_id, fetch=lambda: _poll_topic(topic)):
+        print("[error] ntfy 서버 보관함에서 방금 보낸 메시지를 찾지 못했습니다", file=sys.stderr)
+        return 1  # 실행을 실패로 표시해 GitHub가 메일로 알려주게 한다
+    print("verified on ntfy server")
     return 0
 
 
