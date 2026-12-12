@@ -13,6 +13,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import archive
 import news
 import page
 import shortlink
@@ -25,8 +26,7 @@ PAGE_URL = "https://mch0125.github.io/news-alert/"
 TITLES = {"morning": "☀️ 출근 전 시황", "evening": "🌙 퇴근 후 시황"}
 
 
-def slot_for(now_kst: datetime) -> str:
-    return "morning" if now_kst.hour < 12 else "evening"
+slot_for = archive.slot_for
 
 
 def weather_lines(slot: str, daily: dict | None) -> list[str]:
@@ -59,18 +59,17 @@ def build_message(slot: str, daily: dict | None, econ: list[Article] | None,
     return TITLES[slot], body
 
 
-def click_url(stamp: str) -> str:
-    return f"{PAGE_URL}?t={stamp}"  # 쿼리로 브라우저/CDN 캐시를 피한다
+def click_url(archive_file: str) -> str:
+    return f"{PAGE_URL}archive/{archive_file}"  # 그 회차의 보관 페이지 (나중에 눌러도 당시 시황)
 
 
-def _fetch_page() -> str:
-    req = urllib.request.Request(PAGE_URL + f"?nocache={time.time():.0f}",
-                                 headers={"Cache-Control": "no-cache"})
+def _fetch_page(url: str) -> str:
+    req = urllib.request.Request(url + f"?nocache={time.time():.0f}", headers={"Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return r.read().decode("utf-8", "replace")
 
 
-def wait_for_page(stamp: str, fetch=_fetch_page, sleep=time.sleep, tries: int = 24, every: float = 10) -> bool:
+def wait_for_page(stamp: str, fetch, sleep=time.sleep, tries: int = 24, every: float = 10) -> bool:
     """새 페이지가 배포될 때까지 기다린다 (기본 최대 4분). 실패해도 알림은 보낸다."""
     marker = f'<meta name="stamp" content="{stamp}">'
     for i in range(tries):
@@ -154,11 +153,14 @@ def do_build(out_dir: Path, now_utc: datetime) -> None:
     now_kst = now_utc.astimezone(KST)
     stamp = now_kst.strftime("%Y%m%d-%H%M%S")
     updated = f"{now_kst.month}월 {now_kst.day}일 {now_kst:%H:%M}"
+    html = page.build_page(title, stamp, updated, weather_lines(slot, daily), econ, ai)
+    name = archive.archive_name(now_kst, slot)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.html").write_text(
-        page.build_page(title, stamp, updated, weather_lines(slot, daily), econ, ai), encoding="utf-8")
+    (out_dir / "index.html").write_text(html, encoding="utf-8")
+    archive.save(out_dir, name, html, today=now_kst.date())
     (out_dir / "notify.json").write_text(
-        json.dumps({"title": title, "body": body, "stamp": stamp}, ensure_ascii=False), encoding="utf-8")
+        json.dumps({"title": title, "body": body, "stamp": stamp, "archive": name}, ensure_ascii=False),
+        encoding="utf-8")
     print(f"built {stamp}")
 
 
@@ -168,9 +170,10 @@ def do_send(notify_file: Path) -> int:
         print("NTFY_TOPIC 환경변수가 없습니다", file=sys.stderr)
         return 1
     data = json.loads(notify_file.read_text(encoding="utf-8"))
-    if not wait_for_page(data["stamp"]):
+    url = click_url(data["archive"])
+    if not wait_for_page(data["stamp"], fetch=lambda: _fetch_page(url)):
         print("[warn] 페이지 갱신 확인 실패 — 알림은 그대로 보냅니다", file=sys.stderr)
-    resp = send(topic, data["title"], data["body"], click_url(data["stamp"]))
+    resp = send(topic, data["title"], data["body"], url)
     msg_id = resp.get("id", "")
     print(f"sent id={msg_id} time={resp.get('time')} expires={resp.get('expires')}")
     if not on_server(msg_id, fetch=lambda: _poll_topic(topic)):
@@ -186,8 +189,17 @@ def main() -> int:
     g.add_argument("--dry-run", action="store_true", help="화면에 출력만")
     g.add_argument("--build", metavar="DIR", help="페이지와 알림 내용 생성")
     g.add_argument("--send", metavar="NOTIFY_JSON", help="페이지 갱신 확인 후 알림 발송")
+    g.add_argument("--due", metavar="SITE_DIR", help="지금 보낼 회차인지 판단 (due/skip)")
+    parser.add_argument("--force", action="store_true", help="--due와 함께: 수동 실행은 항상 보냄")
     args = parser.parse_args()
     now_utc = datetime.now(timezone.utc)
+    if args.due:
+        due = args.force or archive.is_due(now_utc.astimezone(KST), Path(args.due))
+        print("due" if due else "skip")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write(f"due={'true' if due else 'false'}\n")
+        return 0
     if args.build:
         do_build(Path(args.build), now_utc)
         return 0

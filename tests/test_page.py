@@ -36,3 +36,7 @@ def test_weather_and_failed_section():
 
 def test_mobile_viewport():
     assert 'name="viewport"' in html()
+
+
+def test_links_to_archive_list():
+    assert '<a href="/news-alert/archive/">지난 시황</a>' in html()

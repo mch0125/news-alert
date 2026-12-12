@@ -33,6 +33,21 @@ def _items(articles: list[Article] | None) -> str:
     return "<ol>" + "".join(rows) + "</ol>"
 
 
+def build_archive_index(entries: list[tuple[str, str]]) -> str:
+    """entries: (파일명, 표시 이름) 최신순."""
+    rows = "".join(f'<li><a href="{escape(n, quote=True)}">{escape(t)}</a></li>' for n, t in entries)
+    body = f"<ol>{rows}</ol>" if entries else '<p class="empty">아직 보관된 시황이 없습니다</p>'
+    return f"""<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지난 시황</title><style>{_CSS}</style></head>
+<body><main>
+<h1>지난 시황</h1><p class="updated">최근 30일 · <a href="../">최신 시황 보기</a></p>
+<section>{body}</section>
+</main></body></html>
+"""
+
+
 def build_page(title: str, stamp: str, updated: str, weather_lines: list[str],
                econ: list[Article] | None, ai: list[Article] | None) -> str:
     weather = "".join(f"<p>{escape(line)}</p>" for line in weather_lines)
@@ -42,7 +57,7 @@ def build_page(title: str, stamp: str, updated: str, weather_lines: list[str],
 <meta name="stamp" content="{escape(stamp, quote=True)}">
 <title>{escape(title)}</title><style>{_CSS}</style></head>
 <body><main>
-<h1>{escape(title)}</h1><p class="updated">{escape(updated)} 업데이트 · 서울 강서구</p>
+<h1>{escape(title)}</h1><p class="updated">{escape(updated)} 업데이트 · 서울 강서구 · <a href="/news-alert/archive/">지난 시황</a></p>
 <section class="weather"><h2>🌤 날씨</h2>{weather}</section>
 <section><h2>📈 경제</h2>{_items(econ)}</section>
 <section><h2>🤖 IT·AI</h2>{_items(ai)}</section>

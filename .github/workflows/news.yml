@@ -1,13 +1,15 @@
 name: 뉴스 시황 알림
 
+# GitHub 예약 실행은 수십 분씩 늦게 출발한다. 그래서 목표 시각 전후로 10분마다 걸어 두고,
+# 07:00 / 18:00 이 지난 뒤 처음 도는 회차 하나만 실제로 보낸다 (main.py --due).
 on:
   schedule:
-    - cron: "40 21 * * *"   # 06:40 KST (출근 전)
-    - cron: "40 8 * * *"    # 17:40 KST (퇴근 후)
-  workflow_dispatch: {}     # Actions 탭에서 수동 실행
+    - cron: "*/10 21-22 * * *"   # 06:00~07:50 KST (출근 전)
+    - cron: "*/10 8-9 * * *"     # 17:00~18:50 KST (퇴근 후)
+  workflow_dispatch: {}          # Actions 탭에서 수동 실행 (시각과 상관없이 보냄)
 
 permissions:
-  contents: write           # gh-pages 브랜치에 시황 페이지 올리기
+  contents: write                # gh-pages 브랜치에 시황 페이지 올리기
 
 concurrency:
   group: news
@@ -22,19 +24,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 지난 시황 가져오기 (gh-pages)
+        run: git clone -q --depth 1 --branch gh-pages "https://github.com/${{ github.repository }}.git" site || mkdir -p site
+      - name: 보낼 회차인지 확인
+        id: due
+        run: python main.py --due site ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - name: 시황 만들기
+        if: steps.due.outputs.due == 'true'
         run: python main.py --build site
-      - name: 시황 페이지 올리기 (gh-pages)
+      - name: 시황 페이지 올리기 (gh-pages, 보관 누적)
+        if: steps.due.outputs.due == 'true'
         working-directory: site
         run: |
+          [ -d .git ] || git init -q -b gh-pages
           touch .nojekyll
-          git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html .nojekyll
+          git add -A index.html .nojekyll archive
           git commit -qm "시황 $(date -u +%FT%TZ)"
-          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:gh-pages
       - name: 페이지 반영 확인 후 알림 보내기
+        if: steps.due.outputs.due == 'true'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python main.py --send site/notify.json

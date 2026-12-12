@@ -50,8 +50,8 @@ def test_feed_failure_marks_section():
     assert "🤖 IT·AI\n새 기사 없음" in body
 
 
-def test_click_url_busts_cache_with_stamp():
-    assert click_url("20261207-0645") == PAGE_URL + "?t=20261207-0645"
+def test_click_url_opens_that_runs_archived_page():
+    assert click_url("20261213-morning.html") == PAGE_URL + "archive/20261213-morning.html"
 
 
 def test_wait_for_page_returns_when_stamp_appears():
