@@ -50,11 +50,12 @@ def _section(header: str, articles: list[Article] | None) -> str:
 
 
 def build_message(slot: str, daily: dict | None, econ: list[Article] | None,
-                  ai: list[Article] | None) -> tuple[str, str]:
+                  ai: list[Article] | None, sports: list[Article] | None) -> tuple[str, str]:
     body = "\n\n".join([
         "🌤 날씨\n" + "\n".join(weather_lines(slot, daily)),
         _section("📈 경제", econ),
         _section("🤖 IT·AI", ai),
+        _section("⚽ 스포츠", sports),
     ])
     return TITLES[slot], body
 
@@ -138,7 +139,9 @@ def collect(now_utc: datetime):
     ai_all = _try("IT·AI 뉴스", lambda: news.parse_feed(news.fetch(news.AI_URL), now_utc))
     econ = news.pick(econ_all, PER_SECTION, seen) if econ_all is not None else None
     ai = news.pick(ai_all, PER_SECTION, seen) if ai_all is not None else None
-    return slot, daily, econ, ai
+    sports_all = _try("스포츠 뉴스", lambda: news.parse_feed(news.fetch(news.SPORTS_URL), now_utc))
+    sports = news.pick(sports_all, PER_SECTION, seen) if sports_all is not None else None
+    return slot, daily, econ, ai, sports
 
 
 def _short(articles: list[Article] | None) -> list[Article] | None:
@@ -148,12 +151,12 @@ def _short(articles: list[Article] | None) -> list[Article] | None:
 
 
 def do_build(out_dir: Path, now_utc: datetime) -> None:
-    slot, daily, econ, ai = collect(now_utc)
-    title, body = build_message(slot, daily, _short(econ), _short(ai))
+    slot, daily, econ, ai, sports = collect(now_utc)
+    title, body = build_message(slot, daily, _short(econ), _short(ai), _short(sports))
     now_kst = now_utc.astimezone(KST)
     stamp = now_kst.strftime("%Y%m%d-%H%M%S")
     updated = f"{now_kst.month}월 {now_kst.day}일 {now_kst:%H:%M}"
-    html = page.build_page(title, stamp, updated, weather_lines(slot, daily), econ, ai)
+    html = page.build_page(title, stamp, updated, weather_lines(slot, daily), econ, ai, sports)
     name = archive.archive_name(now_kst, slot)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.html").write_text(html, encoding="utf-8")

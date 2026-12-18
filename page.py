@@ -49,7 +49,8 @@ def build_archive_index(entries: list[tuple[str, str]]) -> str:
 
 
 def build_page(title: str, stamp: str, updated: str, weather_lines: list[str],
-               econ: list[Article] | None, ai: list[Article] | None) -> str:
+               econ: list[Article] | None, ai: list[Article] | None,
+               sports: list[Article] | None) -> str:
     weather = "".join(f"<p>{escape(line)}</p>" for line in weather_lines)
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
@@ -61,5 +62,6 @@ def build_page(title: str, stamp: str, updated: str, weather_lines: list[str],
 <section class="weather"><h2>🌤 날씨</h2>{weather}</section>
 <section><h2>📈 경제</h2>{_items(econ)}</section>
 <section><h2>🤖 IT·AI</h2>{_items(ai)}</section>
+<section><h2>⚽ 스포츠</h2>{_items(sports)}</section>
 </main></body></html>
 """

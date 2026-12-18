@@ -7,7 +7,7 @@ AI = [Article("AI 뉴스", "javascript:alert(1)")]
 
 def html(**kw):
     args = dict(title="☀️ 출근 전 시황", stamp="20261207-0645", updated="12월 7일 06:45",
-                weather_lines=["오늘: 맑음 1°/8° 강수 10%", "내일: 흐림 2°/9° 강수 30%"], econ=ECON, ai=AI)
+                weather_lines=["오늘: 맑음 1°/8° 강수 10%", "내일: 흐림 2°/9° 강수 30%"], econ=ECON, ai=AI, sports=[Article("두산 FA 계약", "https://x/5")])
     args.update(kw)
     return build_page(**args)
 
@@ -40,3 +40,9 @@ def test_mobile_viewport():
 
 def test_links_to_archive_list():
     assert '<a href="/news-alert/archive/">지난 시황</a>' in html()
+
+
+def test_sports_section():
+    page = html()
+    assert "⚽ 스포츠" in page
+    assert '<a href="https://x/5"' in page

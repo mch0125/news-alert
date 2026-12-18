@@ -11,6 +11,7 @@ AI_URL = (
     "https://news.google.com/rss/search?q=AI%20OR%20%EC%9D%B8%EA%B3%B5%EC%A7%80%EB%8A%A5"
     "%20OR%20IT%20when:12h&hl=ko&gl=KR&ceid=KR:ko"
 )
+SPORTS_URL = "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=ko&gl=KR&ceid=KR:ko"
 MAX_LEN = 60
 _SOURCE_TAIL = re.compile(r"\s+-\s+[^-]+$")  # 제목 끝 " - 언론사"
 
